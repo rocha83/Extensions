@@ -103,7 +103,7 @@ public class StringExtensionTests
     // ------------------------------------------------------------------   
 
     [Theory]
-    [InlineData("Ans2026", true)]
+    [InlineData("HasNumber2026", true)]
     [InlineData("12345", true)]
     [InlineData("NoNumbersHere", false)]
     [InlineData("", false)]
@@ -158,4 +158,27 @@ public class StringExtensionTests
         act.Should().Throw<ArgumentNullException>();
     }
 
+    // ------------------------------------------------------------------
+    //  ToByteArray
+    // ------------------------------------------------------------------   
+
+    [Theory]
+    [InlineData("Hello", new byte[] { 72, 101, 108, 108, 111 })]
+    [InlineData("", new byte[0])]
+    public void ToByteArray_ValidString_ReturnsExpectedByteArray(string input, byte[] expected)
+    {
+        var result = input.ToByteArray();
+
+        result.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void ToByteArray_NullInput_ThrowsArgumentNullException()
+    {
+        string? input = null;
+
+        Action act = () => input!.ToByteArray();
+
+        act.Should().Throw<ArgumentNullException>();
+    }
 }
