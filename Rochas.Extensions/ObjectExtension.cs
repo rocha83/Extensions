@@ -1,5 +1,7 @@
 ﻿using Rochas.Extensions.Helpers;
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -14,7 +16,20 @@ namespace Rochas.Extensions
     {
         public static bool IsNumeric(this object value)
         {
-            return double.TryParse(value.ToString(), out _);
+            var rawValue = value?.ToString();
+
+            if (string.IsNullOrWhiteSpace(rawValue))
+                return false;
+
+            if (double.TryParse(rawValue, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out _))
+                return true;
+
+            if (double.TryParse(rawValue, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out _))
+                return true;
+
+            // Handles pt-BR style separators (ex.: "1.234,56")
+            var normalized = rawValue.Replace(".", string.Empty).Replace(",", ".");
+            return double.TryParse(normalized, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out _);
         }
 
         public static bool IsMonetaryValue(this object value)
@@ -69,54 +84,26 @@ namespace Rochas.Extensions
         public static object? GetDiff(this object originalObj, object changedObj)
         {
             var diffProps = originalObj.GetType().GetProperties()
-                                       .Where(prp => !(prp.GetValue(changedObj, null) == null)
+                                       .Where(prp => prp.GetValue(changedObj, null) != null
                                                   && !prp.GetValue(changedObj, null).Equals(prp.GetValue(originalObj, null)));
 
-            if (diffProps.Count() > 0)
-            {
-                var jsonObj = "{\n {0} \n}";
-                var diffPropList = new StringBuilder();
-                diffPropList.AppendLine();
-                foreach (var prop in diffProps)
-                {
-                    var propValue = prop.GetValue(changedObj, null);
-
-                    if (propValue != null)
-                        diffPropList.AppendLine(string.Concat("\t\"", prop.Name, "\" : ",
-                                                GetJSONValue(prop.PropertyType, propValue), ", "));
-                }
-
-                var diffPropStr = diffPropList.ToString();
-
-                if (diffPropStr.Length > 4)
-                {
-                    jsonObj = jsonObj.Replace("{0}", diffPropStr.Substring(0, diffPropStr.Length - 4));
-                    return JsonSerializer.Deserialize<object>(jsonObj);
-                }
-                else
-                    return null;
-            }
-            else
+            if (diffProps.Count() == 0)
                 return null;
-        }
 
-        private static string? GetJSONValue(Type propType, object propValue)
-        {
-            string? typedValue = null;
+            var diffProjection = new Dictionary<string, object?>();
 
-            if (propValue.GetType().Name.Equals("DBNull")
-                || propValue.GetType().Name.Equals("Null"))
-                typedValue = null;
-            else if (propType.Name.Equals("Int16") || propType.Name.Equals("Int32") || propType.Name.Equals("Int64")
-                    || propType.Name.Equals("Decimal") || propType.Name.Equals("Float") || propType.Name.Equals("Double")
-                    || propType.Name.Equals("Boolean"))
-                typedValue = propValue.ToString().ToLower();
-            else if (propValue.GetType().Name.Equals("String"))
-                typedValue = string.Concat("\"", propValue.ToString(), "\"");
-            else if (propValue.GetType().Name.Equals("DateTime"))
-                typedValue = string.Concat("\"", ((DateTime)propValue).ToString("yyyy-MM-dd HH:mm:ss"), "\"");
+            foreach (var prop in diffProps)
+            {
+                var propValue = prop.GetValue(changedObj, null);
 
-            return typedValue;
+                if (propValue != null)
+                    diffProjection.Add(prop.Name, propValue);
+            }
+
+            if (diffProjection.Count == 0)
+                return null;
+
+            return JsonSerializer.SerializeToElement(diffProjection);
         }
     }
 }
