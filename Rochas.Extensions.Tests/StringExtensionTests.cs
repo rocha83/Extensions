@@ -97,4 +97,88 @@ public class StringExtensionTests
         lines[6].Trim().Should().Be("POTENCIA 200 CV");
         lines[7].Trim().Should().Be("VALOR R$ 250.000,00");
     }
+
+    // ------------------------------------------------------------------
+    // HasNumber 
+    // ------------------------------------------------------------------   
+
+    [Theory]
+    [InlineData("HasNumber2026", true)]
+    [InlineData("12345", true)]
+    [InlineData("NoNumbersHere", false)]
+    [InlineData("", false)]
+    public void HasNumber_WhenCalled_ReturnsExpectedResult(string input, bool expected)
+    {
+        var result = input.HasNumber();
+
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void HasNumber_NullInput_ThrowsArgumentNullException()
+    {
+        string? input = null;
+
+        Action act = () => input!.HasNumber();
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    // ------------------------------------------------------------------
+    // FromBase64String 
+    // ------------------------------------------------------------------   
+
+    [Theory]
+    [InlineData("SGVsbG8=", new byte[] { 72, 101, 108, 108, 111 })]
+    [InlineData("", new byte[0])]
+    public void FromBase64String_ValidBase64_ReturnsExpectedByteArray(string input, byte[] expected)
+    {
+        var result = input.FromBase64String();
+
+        result.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void FromBase64String_InvalidBase64_ThrowsFormatException()
+    {
+        string input = "NotAValidBase64String!!!";
+
+        Action act = () => input.FromBase64String();
+
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void FromBase64String_NullInput_ThrowsArgumentNullException()
+    {
+        string? input = null;
+
+        Action act = () => input!.FromBase64String();
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    // ------------------------------------------------------------------
+    //  ToByteArray
+    // ------------------------------------------------------------------   
+
+    [Theory]
+    [InlineData("Hello", new byte[] { 72, 101, 108, 108, 111 })]
+    [InlineData("", new byte[0])]
+    public void ToByteArray_ValidString_ReturnsExpectedByteArray(string input, byte[] expected)
+    {
+        var result = input.ToByteArray();
+
+        result.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void ToByteArray_NullInput_ThrowsArgumentNullException()
+    {
+        string? input = null;
+
+        Action act = () => input!.ToByteArray();
+
+        act.Should().Throw<ArgumentNullException>();
+    }
 }
