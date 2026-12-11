@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json;
 using FluentAssertions;
 using Rochas.Extensions;
@@ -224,6 +225,60 @@ public class ObjectExtensionTests
         diffJson.Should().Contain("Value");
         diffJson.Should().NotContain("Name");
     }
+
+    [Fact]
+    public void GetDiff_FloatChange_ReturnsDifference()
+    {
+        var obj1 = new FloatPayload { Score = 1.5f };
+        var obj2 = new FloatPayload { Score = 2.5f };
+
+        var diff = obj1.GetDiff(obj2);
+
+        diff.Should().NotBeNull();
+        JsonSerializer.Serialize(diff).Should().Contain("Score");
+    }
+
+    [Fact]
+    public void GetDiff_BooleanChange_ReturnsDifference()
+    {
+        var obj1 = new BoolPayload { Active = false };
+        var obj2 = new BoolPayload { Active = true };
+
+        var diff = obj1.GetDiff(obj2);
+
+        diff.Should().NotBeNull();
+        JsonSerializer.Serialize(diff).Should().Contain("\"Active\":true");
+    }
+
+    [Fact]
+    public void GetDiff_DateTimeChange_PreservesOriginalFormat()
+    {
+        var obj1 = new DatePayload { When = new DateTime(2024, 3, 5, 10, 20, 30) };
+        var obj2 = new DatePayload { When = new DateTime(2024, 3, 6, 11, 22, 33) };
+
+        var diff = obj1.GetDiff(obj2);
+
+        diff.Should().NotBeNull();
+        JsonSerializer.Serialize(diff).Should().Contain("2024-03-06 11:22:33");
+    }
+
+    [Fact]
+    public void GetDiff_StringWithQuotes_EscapesCorrectly()
+    {
+        var obj1 = new TestPayload { Name = "Original", Value = 1 };
+        var obj2 = new TestPayload { Name = "Changed \"quoted\"", Value = 1 };
+
+        var diff = obj1.GetDiff(obj2);
+
+        diff.Should().NotBeNull();
+        JsonSerializer.Serialize(diff).Should().Contain("Name");
+    }
+
+    public class FloatPayload { public float Score { get; set; } }
+
+    public class BoolPayload { public bool Active { get; set; } }
+
+    public class DatePayload { public DateTime When { get; set; } }
 
     // ------------------------------------------------------------------
     // Helper

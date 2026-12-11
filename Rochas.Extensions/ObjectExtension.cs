@@ -1,5 +1,7 @@
 ﻿using Rochas.Extensions.Helpers;
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -58,7 +60,7 @@ namespace Rochas.Extensions
 
         public static T Clone<T>(this object value)
         {
-            return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value));
+            return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
         }
 
         public static HttpContent ToHttpContent(this object value)
@@ -72,51 +74,43 @@ namespace Rochas.Extensions
                                        .Where(prp => !(prp.GetValue(changedObj, null) == null)
                                                   && !prp.GetValue(changedObj, null).Equals(prp.GetValue(originalObj, null)));
 
-            if (diffProps.Count() > 0)
+            var entries = new List<string>();
+            foreach (var prop in diffProps)
             {
-                var jsonObj = "{\n {0} \n}";
-                var diffPropList = new StringBuilder();
-                diffPropList.AppendLine();
-                foreach (var prop in diffProps)
-                {
-                    var propValue = prop.GetValue(changedObj, null);
+                var propValue = prop.GetValue(changedObj, null);
 
-                    if (propValue != null)
-                        diffPropList.AppendLine(string.Concat("\t\"", prop.Name, "\" : ",
-                                                GetJSONValue(prop.PropertyType, propValue), ", "));
-                }
-
-                var diffPropStr = diffPropList.ToString();
-
-                if (diffPropStr.Length > 4)
-                {
-                    jsonObj = jsonObj.Replace("{0}", diffPropStr.Substring(0, diffPropStr.Length - 4));
-                    return JsonSerializer.Deserialize<object>(jsonObj);
-                }
-                else
-                    return null;
+                if (propValue != null)
+                    entries.Add(string.Concat("\t\"", prop.Name, "\" : ",
+                                            GetJSONValue(prop.PropertyType, propValue)));
             }
-            else
+
+            if (entries.Count == 0)
                 return null;
+
+            var jsonObj = "{\n" + string.Join(",\n", entries) + "\n}";
+            return JsonSerializer.Deserialize<object>(jsonObj);
         }
 
         private static string? GetJSONValue(Type propType, object propValue)
         {
-            string? typedValue = null;
+            if (propValue == null || propValue.GetType().Name.Equals("DBNull"))
+                return null;
 
-            if (propValue.GetType().Name.Equals("DBNull")
-                || propValue.GetType().Name.Equals("Null"))
-                typedValue = null;
-            else if (propType.Name.Equals("Int16") || propType.Name.Equals("Int32") || propType.Name.Equals("Int64")
-                    || propType.Name.Equals("Decimal") || propType.Name.Equals("Float") || propType.Name.Equals("Double")
-                    || propType.Name.Equals("Boolean"))
-                typedValue = propValue.ToString().ToLower();
-            else if (propValue.GetType().Name.Equals("String"))
-                typedValue = string.Concat("\"", propValue.ToString(), "\"");
-            else if (propValue.GetType().Name.Equals("DateTime"))
-                typedValue = string.Concat("\"", ((DateTime)propValue).ToString("yyyy-MM-dd HH:mm:ss"), "\"");
+            var typeName = propType.Name;
+            if (typeName.Equals("Boolean"))
+                return propValue.ToString().ToLower();
 
-            return typedValue;
+            if (typeName.Equals("Int16") || typeName.Equals("Int32") || typeName.Equals("Int64")
+                || typeName.Equals("Decimal") || typeName.Equals("Single") || typeName.Equals("Float") || typeName.Equals("Double"))
+                return Convert.ToString(propValue, CultureInfo.InvariantCulture);
+
+            if (propValue is string str)
+                return JsonSerializer.Serialize(str);
+
+            if (propValue is DateTime dateTime)
+                return JsonSerializer.Serialize(dateTime.ToString("yyyy-MM-dd HH:mm:ss"));
+
+            return JsonSerializer.Serialize(propValue, propType);
         }
     }
 }

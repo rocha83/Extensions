@@ -11,10 +11,10 @@
     <PackageIcon>extensions-icon.jpg</PackageIcon>
     <PackageLicenseFile>GNUv2_License.txt</PackageLicenseFile>
     <PackageTags>.net native types extensions bytearray decimal money double exception resume long object clone diff string custom hashcode description normalization tokenization infulltext json xml base64 hex serialization zip compression runtime compilation</PackageTags>
-    <Version>1.2.6</Version>
+    <Version>1.2.7</Version>
     <RepositoryUrl>https://github.com/rocha83/Extensions</RepositoryUrl>
     <RepositoryType>Git</RepositoryType>
-    <PackageReleaseNotes>v1.2.6 - Runtime code execution security issues fix. v1.2.5 - Tokenize method improvement and issue fix.</PackageReleaseNotes>
+    <PackageReleaseNotes>v1.2.7 - System.Text.Json 10.0.8 -> 10.0.16 (security fix GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89). No API change. v1.2.6 - Runtime code execution security issues fix. v1.2.5 - Tokenize method improvement and issue fix.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,7 +23,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Scripting" Version="5.3.0" />
     <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
     <PackageReference Include="System.Runtime.Loader" Version="4.3.0" />
-    <PackageReference Include="System.Text.Json" Version="10.0.8" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

@@ -28,7 +28,7 @@ namespace Rochas.Extensions
 
         public static T FromJson<T>(this string value)
         {
-            return JsonSerializer.Deserialize<T>(value);
+            return JsonSerializer.Deserialize<T>(value)!;
         }
 
         public static T FromXML<T>(this string value, string rootElem)
